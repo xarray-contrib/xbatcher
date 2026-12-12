@@ -119,6 +119,25 @@ def test_batch_1d_concat(sample_ds_1d, input_size):
         assert 'x' in ds_batch.coords
 
 
+def test_concat_dataarray_with_coordinates():
+    """Keep the original timestamps on each overlapping input window."""
+    times = np.arange('2026-01-01', '2026-01-07', dtype='datetime64[D]')
+    readings = xr.DataArray(
+        np.arange(6), dims='time', coords={'time': times}, name='reading'
+    )
+    generator = BatchGenerator(
+        readings,
+        input_dims={'time': 4},
+        input_overlap={'time': 2},
+        concat_input_dims=True,
+    )
+
+    batch = generator[0]
+    assert batch.dims == ('input_batch', 'time_input')
+    np.testing.assert_array_equal(batch.values, [[0, 1, 2, 3], [2, 3, 4, 5]])
+    np.testing.assert_array_equal(batch.time.values, [times[:4], times[2:]])
+
+
 def test_batch_1d_concat_duplicate_dim(sample_ds_1d):
     """
     Test batch generation for a 1D dataset using ``concat_input_dims`` when
