@@ -360,7 +360,7 @@ def _drop_input_dims(
         newdim = f'{dim}{suffix}'
         out = out.rename({dim: newdim})
         # extra steps needed if there is a coordinate
-        if newdim in out:
+        if newdim in out.coords:
             out = out.drop_vars(newdim)
             out.coords[dim] = newdim, ds[dim].data, ds[dim].attrs
     return out
