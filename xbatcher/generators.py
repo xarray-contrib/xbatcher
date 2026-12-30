@@ -183,7 +183,8 @@ class BatchSchema:
         for i, patch in enumerate(patch_selectors):
             if patch_in_range[i]:
                 batch_selectors[batch_id_per_patch[i]].append(patch)
-        return batch_selectors
+        # A rounded-up patch count can leave gaps in the nominal batch grid.
+        return dict(enumerate(group for group in batch_selectors.values() if group))
 
     def _gen_empty_batch_selectors(self) -> BatchSelectorSet:
         """

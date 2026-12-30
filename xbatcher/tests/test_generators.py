@@ -427,3 +427,31 @@ def test_batcher_cached_getitem(sample_ds_1d, preload) -> None:
     ds_cache = bg[1]
     xr.testing.assert_equal(ds_no_cache, ds_cache)
     xr.testing.assert_identical(ds_no_cache, ds_cache)
+
+
+def test_concat_skips_empty_batch_groups():
+    # Each axis has five patches grouped in pairs, leaving three occupied
+    # groups even though four nominal batch widths fit along that axis.
+    data = xr.DataArray(np.arange(900).reshape(30, 30), dims=['lat', 'lon'])
+    generator = BatchGenerator(
+        data,
+        input_dims={'lat': 6, 'lon': 6},
+        batch_dims={'lat': 7, 'lon': 7},
+        concat_input_dims=True,
+    )
+
+    assert len(generator) == 9
+    batches = [generator[i] for i in range(len(generator))]
+    assert [batch.sizes['input_batch'] for batch in batches] == [
+        4,
+        4,
+        2,
+        4,
+        4,
+        2,
+        2,
+        2,
+        1,
+    ]
+    values = np.concatenate([batch.values.ravel() for batch in batches])
+    np.testing.assert_array_equal(np.sort(values), data.values.ravel())
